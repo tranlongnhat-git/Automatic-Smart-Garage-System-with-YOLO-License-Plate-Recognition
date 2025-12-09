@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Parking - Điều khiển</title>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+<style>
+  :root {
+    /* --- MÀU SÁNG (DEFAULT) --- */
+    --primary: #2563eb;       
+    --primary-dark: #1e40af;
+    --bg-page: #f3f4f6;       
+    --bg-card: #ffffff;       
+    --text-main: #1f2937;
+    --text-muted: #6b7280;
+    --border-color: #e5e7eb;
+    --icon-bg: #eff6ff; /* Nền icon trạng thái */
+    
+    /* Màu nút bấm */
+    --btn-open: #10b981;  
+    --btn-close: #ef4444; 
+    --btn-stop: #f59e0b;  
+    
+    /* Màu trạng thái chữ */
+    --st-wait: #f97316;
+    --st-err: #ef4444;
+    --st-ok: #10b981;
+    
+    --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+    --max-w: 600px;
+  }
+
+  /* --- DARK MODE VARIABLES --- */
+  body.dark-mode {
+    --bg-page: #111827;       /* Nền trang tối */
+    --bg-card: #1f2937;       /* Nền card tối */
+    --text-main: #f3f4f6;     /* Chữ sáng */
+    --text-muted: #9ca3af;
+    --border-color: #374151;
+    --icon-bg: #374151;       /* Nền icon tối */
+    --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.5);
+  }
+
+  body {
+    font-family: 'Roboto', sans-serif;
+    background: var(--bg-page);
+    margin: 0;
+    padding: 20px;
+    color: var(--text-main);
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    box-sizing: border-box;
+    overflow-y: scroll;
+    transition: background 0.3s, color 0.3s; /* Hiệu ứng chuyển màu mượt */
+  }
+
+  /* --- HEADER --- */
+  .header {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    margin-bottom: 25px;
+  }
+
+  .header-inner {
+    width: 100%;
+    max-width: var(--max-w);
+    background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+    color: #fff;
+    padding: 20px;
+    border-radius: 16px;
+    box-shadow: 0 10px 25px -5px rgba(37, 99, 235, 0.4);
+    box-sizing: border-box;
+    display: flex; flex-direction: column; gap: 15px;
+  }
+
+  /* Hàng trên cùng: Logo + Clock + DarkBtn */
+  .header-top {
+    display: flex; justify-content: space-between; align-items: center; width: 100%;
+  }
+
+  .header-brand { font-size: 20px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+
+  .header-extras {
+    display: flex; align-items: center; gap: 15px; font-size: 13px; font-weight: 500;
+  }
+
+  .clock { opacity: 0.9; font-family: 'Consolas', monospace; }
+
+  .theme-btn {
+    background: rgba(255,255,255,0.2); border: none; color: white;
+    width: 32px; height: 32px; border-radius: 50%; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; transition: 0.2s;
+  }
+  .theme-btn:hover { background: rgba(255,255,255,0.4); }
+  
+  /* Nav Buttons */
+  .nav-buttons { 
+    display: flex; 
+    background: rgba(255, 255, 255, 0.2); 
+    padding: 5px; border-radius: 12px; width: 100%;
+  }
+  
+  .nav-btn {
+    flex: 1; padding: 12px 0;
+    border: none; border-radius: 8px; font-weight: 600; cursor: pointer;
+    background: transparent; color: rgba(255, 255, 255, 0.9);
+    font-size: 14px; transition: all 0.2s ease;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .nav-btn.active { background: white; color: var(--primary); box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+  .nav-btn:hover:not(.active) { background: rgba(255, 255, 255, 0.1); color: white; }
+
+  /* Main Layout */
+  .main-wrapper {
+    flex: 1; display: flex; flex-direction: column; gap: 25px; 
+    max-width: var(--max-w); margin: 0 auto; width: 100%;
+  }
+
+  .section-label {
+    font-size: 13px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;
+    margin-bottom: 10px; display: flex; align-items: center; gap: 6px;
+  }
+
+  .card {
+    background: var(--bg-card); border-radius: 16px; box-shadow: var(--shadow); padding: 20px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+    transition: background 0.3s;
+  }
+
+  /* Status Box */
+  .status-box { width: 100%; display: flex; align-items: center; justify-content: space-between; }
+  
+  .status-icon-box {
+    width: 50px; height: 50px; background: var(--icon-bg); border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px; color: var(--primary); transition: background 0.3s;
+  }
+
+  .status-info { text-align: right; display: flex; flex-direction: column; align-items: flex-end; }
+  .status-label { font-size: 13px; color: var(--text-muted); margin-bottom: 4px; }
+  
+  .status-content-wrapper { display: flex; align-items: center; gap: 10px; }
+  .status-text { font-size: 18px; font-weight: 700; }
+
+  .txt-wait { color: var(--st-wait); }
+  .txt-ok { color: var(--st-ok); }
+  .txt-err { color: var(--st-err); }
+
+  /* Loading Spinner */
+  .spinner-loader {
+    width: 18px; height: 18px;
+    border: 3px dashed var(--st-wait); border-radius: 50%;
+    display: inline-block; animation: spin 1.5s linear infinite; display: none;
+  }
+  @keyframes spin { 100% { transform: rotate(360deg); } }
+
+  /* Plate */
+  .plate-container {
+    border: 3px solid #111; border-radius: 8px; padding: 10px 20px; background: #fff; /* Luôn trắng để giống biển thật */
+    display: flex; align-items: center; gap: 15px; width: 100%; box-sizing: border-box; justify-content: center;
+  }
+  /* Dark mode chỉnh lại border biển số chút cho dịu nếu muốn, nhưng biển số nên giữ nền trắng */
+  body.dark-mode .plate-container { border-color: #9ca3af; opacity: 0.9; }
+
+  .plate-text { font-family: 'Consolas', monospace; font-size: 40px; font-weight: 700; color: #111; text-transform: uppercase; }
+  .plate-placeholder { color: #d1d5db; letter-spacing: 4px; }
+
+  /* Popup */
+  #plateButtons {
+  margin-top: 15px; 
+  background: #fff7ed; 
+  border: 1px solid #fdba74;
+  padding: 15px; 
+  border-radius: 12px; 
+  width: 100%; 
+  text-align: center; 
+  box-sizing: border-box;
+  } 
+  /* Dark mode cho popup */
+  body.dark-mode #plateButtons { 
+  background: #431407; 
+  border-color: #7c2d12; 
+  }
+  body.dark-mode #plateButtons div:first-child { 
+  color: #fdba74 !important; 
+  }
+
+  .btn-sm {
+  padding: 12px 20px;      /* cao hơn và rộng hơn */
+  border-radius: 12px;     /* bo tròn mềm mại */
+  border: none; 
+  color: white; 
+  cursor: pointer; 
+  font-weight: 700; 
+  font-size: 16px;         /* to hơn */
+  margin: 0 6px;           /* khoảng cách giữa các nút */
+  transition: transform 0.1s, box-shadow 0.2s;
+  }
+  .btn-sm:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+  }
+  .btn-open { background: #10b981; }    /* xanh lá */
+  .btn-only { background: #3b82f6; }    /* xanh dương */
+  .btn-skip { background: #6b7280; }    /* xám */
+  /* Controls */
+  .controls-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; width: 100%; }
+  
+  .ctrl-btn {
+    border: none; border-radius: 12px; cursor: pointer;
+    display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 10px;
+    transition: transform 0.1s; padding: 18px; color: white; font-weight: 700; font-size: 16px;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+  }
+  .ctrl-btn:active { transform: scale(0.96); }
+  .ctrl-btn i { font-size: 20px; }
+
+  .btn-open { background-color: var(--btn-open); }
+  .btn-close { background-color: var(--btn-close); }
+  .btn-stop { background-color: var(--btn-stop); grid-column: span 2; }
+
+  @media (max-width: 400px) { .plate-text { font-size: 32px; } }
+</style>
+</head>
+
+<body>
+
+<div class="header">
+  <div class="header-inner">
+    <div class="header-top">
+      <div class="header-brand"><i class="fa-solid fa-square-parking"></i> Smart Parking</div>
+      <div class="header-extras">
+        <span id="realTimeClock" class="clock">00:00:00</span>
+        <button class="theme-btn" id="themeToggle" onclick="toggleTheme()">
+          <i class="fa-solid fa-moon"></i>
+        </button>
+      </div>
+    </div>
+    
+    <div class="nav-buttons">
+      <button class="nav-btn active" onclick="window.location.href='index.html'">
+        <i class="fa-solid fa-gamepad"></i> Điều khiển
+      </button>
+      <button class="nav-btn" onclick="window.location.href='history.html'">
+        <i class="fa-solid fa-clock-rotate-left"></i> Lịch sử
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="main-wrapper">
+
+  <div>
+    <div class="section-label"><i class="fa-solid fa-tower-broadcast"></i> Trạng thái hệ thống</div>
+    <div class="card">
+      <div class="status-box">
+        <div class="status-icon-box">
+          <i class="fa-solid fa-warehouse"></i>
+        </div>
+        <div class="status-info">
+          <div class="status-label">Trạng thái cửa</div>
+          <div class="status-content-wrapper">
+            <span id="loaderIcon" class="spinner-loader"></span>
+            <div id="statusText" class="status-text txt-wait">Đang kết nối...</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="section-label"><i class="fa-solid fa-camera"></i> Nhận diện biển số</div>
+    <div class="card">
+      <div class="plate-container">
+        <img src="https://upload.wikimedia.org/wikipedia/commons/2/21/Flag_of_Vietnam.svg" style="width: 50px; height: auto; border: 1px solid #ddd;">
+        <span class="plate-text" id="plateValue">
+          <span class="plate-placeholder">--</span>
+        </span>
+      </div>
+
+      <div id="plateButtons" style="display:none;">
+        <div style="color: #ea0c0c; font-weight: 900; font-size: 32px; margin-bottom: 18px; text-shadow: 2px 2px 4px #000;">
+          Phát hiện xe mới!
+        </div>
+        <div>
+          <button class="btn-sm btn-open" onclick="openAndSave()">Mở & Lưu</button>
+          <button class="btn-sm btn-only" onclick="openOnly()">Chỉ Mở</button>
+          <button class="btn-sm btn-skip" onclick="skipPlate()">Bỏ qua</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="section-label"><i class="fa-solid fa-sliders"></i> Điều khiển thủ công</div>
+    <div class="controls-grid">
+      <button class="ctrl-btn btn-open" onclick="sendCommand('/door/open')">
+          <i class="fa-solid fa-door-open"></i> Mở cửa
+      </button>
+      <button class="ctrl-btn btn-close" onclick="sendCommand('/door/close')">
+          <i class="fa-solid fa-lock"></i> Đóng cửa
+      </button>
+      <button class="ctrl-btn btn-stop" onclick="sendCommand('/door/stop')">
+          <i class="fa-solid fa-stop"></i> Dừng khẩn cấp
+      </button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const api = "http://localhost:3000";
+  let lastPlate = "";
+
+  // --- LOGIC CLOCK & THEME ---
+  function updateClock() {
+    const now = new Date();
+    // Format: HH:mm:ss DD/MM
+    const time = now.toLocaleTimeString('vi-VN', { hour12: false });
+    const date = now.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' });
+    document.getElementById('realTimeClock').innerText = `${time} ${date}`;
+  }
+  setInterval(updateClock, 1000);
+  updateClock();
+
+  // Theme Logic
+  const body = document.body;
+  const themeBtn = document.getElementById('themeToggle');
+  
+  // Load saved theme
+  if(localStorage.getItem('theme') === 'dark') {
+    body.classList.add('dark-mode');
+    themeBtn.innerHTML = '<i class="fa-solid fa-sun"></i>';
+  }
+
+  function toggleTheme() {
+    body.classList.toggle('dark-mode');
+    const isDark = body.classList.contains('dark-mode');
+    localStorage.setItem('theme', isDark ? 'dark' : 'light');
+    themeBtn.innerHTML = isDark ? '<i class="fa-solid fa-sun"></i>' : '<i class="fa-solid fa-moon"></i>';
+  }
+  // ---------------------------
+
+  function setConnectionState(state) {
+    const txt = document.getElementById("statusText");
+    const loader = document.getElementById("loaderIcon");
+    if (state === 0) {
+      txt.className = "status-text txt-wait";
+      txt.innerText = "Đang kết nối...";
+      loader.style.display = "inline-block"; 
+    } else if (state === 1) {
+      txt.className = "status-text txt-ok";
+      txt.innerText = "Đã kết nối";
+      loader.style.display = "none"; 
+    } else {
+      txt.className = "status-text txt-err";
+      txt.innerText = "Mất kết nối!";
+      loader.style.display = "none"; 
+    }
+  }
+
+  async function sendCommand(endpoint) {
+    try {
+      const res = await fetch(api + endpoint);
+      const data = await res.json();
+      setConnectionState(1); 
+      console.log(data.message);
+    } catch (err) {
+      setConnectionState(2);
+    }
+  }
+
+  async function updateStatus() {
+    try {
+      const res = await fetch(api + "/status");
+      if (!res.ok) throw new Error("Failed");
+      const data = await res.json();
+      setConnectionState(1);
+      
+      const plateEl = document.getElementById("plateValue");
+      if (data.plate && data.plate.trim() !== "") {
+        plateEl.innerText = data.plate; 
+        plateEl.classList.remove("plate-placeholder");
+      } else {
+        plateEl.innerHTML = '<span class="plate-placeholder">--</span>'; 
+      }
+
+      const plateDiv = document.getElementById("plateButtons");
+      if (data.newPlateWaiting) {
+        lastPlate = data.plate;
+        plateDiv.style.display = "block";
+      } else {
+        lastPlate = "";
+        plateDiv.style.display = "none";
+      }
+    } catch (err) {
+      setConnectionState(2);
+    }
+  }
+
+  async function openAndSave() {
+    if (!lastPlate) return;
+    try {
+      await fetch(api + "/door/open_plate", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ plate: lastPlate })
+      });
+      lastPlate = ""; document.getElementById("plateButtons").style.display = "none";
+    } catch (err) { alert("Lỗi"); }
+  }
+
+  async function openOnly() {
+    if (!lastPlate) return;
+    await sendCommand(`/door/open`);
+    lastPlate = ""; document.getElementById("plateButtons").style.display = "none";
+  }
+
+  async function skipPlate() {
+    if (!lastPlate) return;
+    await fetch(api + "/plate/confirm", { method: "POST" });
+    lastPlate = ""; document.getElementById("plateButtons").style.display = "none";
+  }
+
+  setConnectionState(0);
+  setInterval(updateStatus, 1000);
+  updateStatus();
+</script>
+
+</body>
+</html>
